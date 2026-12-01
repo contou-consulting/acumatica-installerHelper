@@ -12,7 +12,7 @@
     RootModule        = 'AcumaticaInstallerHelper.PowerShell.dll'
 
     # Version number of this module.
-    ModuleVersion     = '1.2.1'
+    ModuleVersion     = '1.2.2'
 
     # ID used to uniquely identify this module
     GUID                 = '1b6c3d2f-b6df-48c8-8c6b-d324e89badf7'
@@ -119,6 +119,12 @@
 
             # ReleaseNotes of this module
             ReleaseNotes = @'
+            Version 1.2.2
+            - New-AcumaticaSite no longer fails granting the app pool SQL access when ac.exe has already
+              mapped the login into the site database under a short user name (e.g. 'DefaultAppPool'),
+              as newer Acumatica versions do ("The login already has an account with the user name").
+              The existing user is now found by the login's SID and added to db_owner if needed.
+
             Version 1.2.1
             - New-AcumaticaSite now grants the IIS app pool identity (IIS APPPOOL\<pool>) a SQL Server
               login and db_owner membership on the site database. ac.exe only does this for pools the

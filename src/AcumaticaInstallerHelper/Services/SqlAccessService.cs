@@ -40,11 +40,17 @@ public class SqlAccessService : ISqlAccessService
                 $"IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'{escapedLoginLiteral}') " +
                 $"CREATE LOGIN [{escapedLoginBracket}] FROM WINDOWS;");
 
+            // Newer ac.exe builds already map the login into the database, but
+            // under a short user name (e.g. 'DefaultAppPool'), so the user is
+            // found by the login's SID rather than by name. A login that owns
+            // the database maps to 'dbo', which is already db_owner.
             ExecuteNonQuery(connection,
                 $"USE [{escapedDbBracket}]; " +
-                $"IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'{escapedLoginLiteral}') " +
-                $"CREATE USER [{escapedLoginBracket}] FOR LOGIN [{escapedLoginBracket}]; " +
-                $"ALTER ROLE db_owner ADD MEMBER [{escapedLoginBracket}];");
+                $"DECLARE @user sysname = (SELECT name FROM sys.database_principals WHERE sid = SUSER_SID(N'{escapedLoginLiteral}')); " +
+                "IF @user IS NULL " +
+                $"BEGIN CREATE USER [{escapedLoginBracket}] FOR LOGIN [{escapedLoginBracket}]; SET @user = N'{escapedLoginLiteral}'; END; " +
+                "DECLARE @grant nvarchar(300) = N'ALTER ROLE db_owner ADD MEMBER ' + QUOTENAME(@user); " +
+                "IF IS_ROLEMEMBER(N'db_owner', @user) = 0 EXEC(@grant);");
 
             _loggingService.WriteSuccess($"'{login}' has db_owner access to database '{siteConfig.DBName}'");
             return true;
